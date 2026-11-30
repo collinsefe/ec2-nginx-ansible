@@ -1,0 +1,13 @@
+---
+- name: Deploy Nginx Webserver with Ansible Role
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    web_port: 8080
+    server_hostname: localhost
+    site_title: "🚀 My Awesome Webserver"
+    site_description: "Deployed with Ansible Roles"
+
+  roles:
+    - roles/webserver

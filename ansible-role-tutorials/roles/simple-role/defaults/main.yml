@@ -1,0 +1,7 @@
+---
+# Default variables for the simple-role
+app_name: "Demo App"
+package_name: "curl"
+app_directory: "/tmp/demoapp"
+app_version: "1.0.0"
+app_port: 8080

@@ -1,0 +1,24 @@
+---
+- name: Install {{ package_name }}
+  ansible.builtin.apt:
+    name: "{{ package_name }}"
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: "{{ app_directory }}"
+    state: directory
+    mode: '0755'
+
+- name: Deploy configuration file
+  ansible.builtin.template:
+    src: config.j2
+    dest: "{{ app_directory }}/config.txt"
+    mode: '0644'
+  notify: Restart application service
+
+- name: Display application info
+  ansible.builtin.debug:
+    msg: "{{ app_name }} has been configured at {{ app_directory }}"

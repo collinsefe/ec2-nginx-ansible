@@ -1,0 +1,88 @@
+---
+- name: Install nginx package
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: Install nginx on macOS
+  ansible.builtin.homebrew:
+    name: nginx
+    state: present
+  when: ansible_os_family == "Darwin"
+
+- name: Create web root directory
+  ansible.builtin.file:
+    path: "{{ web_root }}"
+    state: directory
+    mode: '0755'
+
+- name: Deploy nginx configuration (Linux)
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_conf_path }}"
+    backup: true
+  notify: Restart nginx
+  when: ansible_os_family == "Debian"
+
+- name: Deploy nginx configuration (macOS)
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_conf_path }}"
+    backup: true
+  notify: Restart nginx on macOS
+  when: ansible_os_family == "Darwin"
+  ignore_errors: true
+
+- name: Deploy index.html
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ web_root }}/index.html"
+    mode: '0644'
+  notify: "{{ 'Reload nginx on macOS' if ansible_os_family == 'Darwin' else 'Reload nginx' }}"
+
+- name: Create a test page
+  ansible.builtin.template:
+    src: test.html.j2
+    dest: "{{ web_root }}/test.html"
+    mode: '0644'
+
+- name: Ensure nginx is started and enabled
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+  when: ansible_os_family == "Debian"
+
+- name: Start nginx on macOS
+  block:
+    - name: Check if nginx is already running
+      ansible.builtin.shell:
+        cmd: pgrep nginx
+      register: nginx_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Start nginx if not running
+      ansible.builtin.shell:
+        cmd: "sudo nginx || nginx"
+      when: nginx_check.rc != 0
+      ignore_errors: true
+
+    - name: Note about nginx service
+      ansible.builtin.debug:
+        msg: "Nginx service status check skipped (macOS launchctl may require elevated privileges)"
+  when: ansible_os_family == "Darwin"
+
+- name: Display deployment info
+  ansible.builtin.debug:
+    msg: |
+      ✓ Nginx webserver deployed successfully!
+
+      Web Root: {{ web_root }}
+      Port: {{ web_port }}
+      Hostname: {{ server_hostname }}
+
+      Access your site at: http://{{ server_hostname }}:{{ web_port }}
+      Test page: http://{{ server_hostname }}:{{ web_port }}/test.html

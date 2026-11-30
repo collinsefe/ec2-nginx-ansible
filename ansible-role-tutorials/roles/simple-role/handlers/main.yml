@@ -1,0 +1,9 @@
+---
+- name: Restart application service
+  ansible.builtin.debug:
+    msg: "Handler would restart {{ app_name }} service (not running in test mode)"
+
+- name: Run Sleep service
+  ansible.builtin.script:
+    script: "sleep 30"
+

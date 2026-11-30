@@ -1,0 +1,16 @@
+---
+# Webserver role defaults
+
+web_port: 80
+# Platform-specific web root
+# macOS: /usr/local/var/www (homebrew default)
+# Linux: /var/www/html (standard)
+web_root: "{{ '/usr/local/var/www' if ansible_os_family == 'Darwin' else '/var/www/html' }}"
+server_hostname: localhost
+nginx_conf_path: "{{ '/usr/local/etc/nginx/nginx.conf' if ansible_os_family == 'Darwin' else '/etc/nginx/sites-available/default' }}"
+nginx_enabled_path: "{{ '/usr/local/etc/nginx/sites-enabled/default' if ansible_os_family == 'Darwin' else '/etc/nginx/sites-enabled/default' }}"
+
+# Website content
+site_title: "Welcome to My Webserver"
+site_description: "Deployed with Ansible"
+site_author: "Ansible Role"

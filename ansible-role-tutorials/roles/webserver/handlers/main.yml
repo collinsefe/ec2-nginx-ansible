@@ -1,0 +1,34 @@
+---
+# Linux (Debian/Ubuntu) Handlers
+- name: Restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+  when: ansible_os_family == "Debian"
+  ignore_errors: true
+
+- name: Reload nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  when: ansible_os_family == "Debian"
+  ignore_errors: true
+
+# macOS (Darwin) Handlers
+- name: Restart nginx on macOS
+  ansible.builtin.shell:
+    cmd: "nginx -s stop 2>/dev/null; sleep 1; nginx 2>/dev/null || true"
+  environment:
+    PATH: "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  when: ansible_os_family == "Darwin"
+  ignore_errors: true
+  become: false
+
+- name: Reload nginx on macOS
+  ansible.builtin.shell:
+    cmd: "nginx -s reload 2>/dev/null || true"
+  environment:
+    PATH: "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  when: ansible_os_family == "Darwin"
+  ignore_errors: true
+  become: false

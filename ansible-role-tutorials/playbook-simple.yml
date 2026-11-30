@@ -1,0 +1,13 @@
+---
+- name: Deploy a simple Ansible Role
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    app_name: "Team Alpha Mupando App"
+    package_name: "curl"
+    app_directory: "/tmp/mupandoapp"
+    app_version: "2.0.0"
+    app_port: 8081
+  roles:
+    - roles/simple-role
