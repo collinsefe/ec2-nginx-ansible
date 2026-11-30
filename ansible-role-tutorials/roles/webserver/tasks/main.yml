@@ -1,22 +1,71 @@
 ---
+# Uninstall Tasks (run when nginx_state == 'absent')
+- name: Stop nginx (Linux)
+  ansible.builtin.service:
+    name: nginx
+    state: stopped
+    enabled: false
+  when:
+    - ansible_os_family == "Debian"
+    - nginx_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Stop nginx (macOS)
+  ansible.builtin.shell:
+    cmd: "nginx -s stop 2>/dev/null || true"
+  when:
+    - ansible_os_family == "Darwin"
+    - nginx_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Remove nginx package (Linux)
+  ansible.builtin.apt:
+    name: nginx
+    state: absent
+    purge: true
+  when:
+    - ansible_os_family == "Debian"
+    - nginx_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Uninstall nginx on macOS
+  ansible.builtin.homebrew:
+    name: nginx
+    state: absent
+  when:
+    - ansible_os_family == "Darwin"
+    - nginx_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Display uninstall info
+  ansible.builtin.debug:
+    msg: "✓ Nginx webserver uninstalled successfully!"
+  when: nginx_state | default('present') == 'absent'
+
+# Install Tasks (run when nginx_state == 'present')
 - name: Install nginx package
   ansible.builtin.apt:
     name: nginx
     state: present
     update_cache: true
-  when: ansible_os_family == "Debian"
+  when:
+    - ansible_os_family == "Debian"
+    - nginx_state | default('present') == 'present'
 
 - name: Install nginx on macOS
   ansible.builtin.homebrew:
     name: nginx
     state: present
-  when: ansible_os_family == "Darwin"
+  when:
+    - ansible_os_family == "Darwin"
+    - nginx_state | default('present') == 'present'
 
 - name: Create web root directory
   ansible.builtin.file:
     path: "{{ web_root }}"
     state: directory
     mode: '0755'
+  when: nginx_state | default('present') == 'present'
 
 - name: Deploy nginx configuration (Linux)
   ansible.builtin.template:
@@ -24,7 +73,9 @@
     dest: "{{ nginx_conf_path }}"
     backup: true
   notify: Restart nginx
-  when: ansible_os_family == "Debian"
+  when:
+    - ansible_os_family == "Debian"
+    - nginx_state | default('present') == 'present'
 
 - name: Deploy nginx configuration (macOS)
   ansible.builtin.template:
@@ -32,7 +83,9 @@
     dest: "{{ nginx_conf_path }}"
     backup: true
   notify: Restart nginx on macOS
-  when: ansible_os_family == "Darwin"
+  when:
+    - ansible_os_family == "Darwin"
+    - nginx_state | default('present') == 'present'
   ignore_errors: true
 
 - name: Deploy index.html
@@ -41,19 +94,23 @@
     dest: "{{ web_root }}/index.html"
     mode: '0644'
   notify: "{{ 'Reload nginx on macOS' if ansible_os_family == 'Darwin' else 'Reload nginx' }}"
+  when: nginx_state | default('present') == 'present'
 
 - name: Create a test page
   ansible.builtin.template:
     src: test.html.j2
     dest: "{{ web_root }}/test.html"
     mode: '0644'
+  when: nginx_state | default('present') == 'present'
 
 - name: Ensure nginx is started and enabled
   ansible.builtin.service:
     name: nginx
     state: started
     enabled: true
-  when: ansible_os_family == "Debian"
+  when:
+    - ansible_os_family == "Debian"
+    - nginx_state | default('present') == 'present'
 
 - name: Start nginx on macOS
   block:
@@ -73,7 +130,9 @@
     - name: Note about nginx service
       ansible.builtin.debug:
         msg: "Nginx service status check skipped (macOS launchctl may require elevated privileges)"
-  when: ansible_os_family == "Darwin"
+  when:
+    - ansible_os_family == "Darwin"
+    - nginx_state | default('present') == 'present'
 
 - name: Display deployment info
   ansible.builtin.debug:
@@ -86,3 +145,4 @@
 
       Access your site at: http://{{ server_hostname }}:{{ web_port }}
       Test page: http://{{ server_hostname }}:{{ web_port }}/test.html
+  when: nginx_state | default('present') == 'present'

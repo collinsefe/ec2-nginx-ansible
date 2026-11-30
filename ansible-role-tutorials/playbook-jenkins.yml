@@ -1,0 +1,18 @@
+---
+- name: Deploy Jenkins CI/CD Server
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    # Jenkins configuration
+    jenkins_port: 8080
+    jenkins_url: "http://localhost:8080"
+    jenkins_admin_username: admin
+    jenkins_admin_password: admin123
+
+    # Installation state: 'present' (install) or 'absent' (uninstall)
+    # Override with: ansible-playbook playbook-jenkins.yml -e "jenkins_state=absent"
+    jenkins_state: present
+
+  roles:
+    - roles/jenkins

@@ -1,0 +1,25 @@
+---
+# Jenkins role defaults
+
+jenkins_state: present
+jenkins_port: 8080
+jenkins_home: /var/lib/jenkins
+jenkins_user: jenkins
+jenkins_group: jenkins
+jenkins_java_package: openjdk-11-jdk
+jenkins_url: "http://localhost:{{ jenkins_port }}"
+
+# Jenkins configuration
+jenkins_admin_username: admin
+jenkins_admin_password: "{{ ansible_vault_password | default('admin123') }}"
+
+# Plugins to install
+jenkins_plugins: []
+
+# Security settings
+jenkins_csrf_protection: true
+jenkins_script_approval: false
+
+# System settings
+jenkins_executors: 2
+jenkins_quiet_period: 5

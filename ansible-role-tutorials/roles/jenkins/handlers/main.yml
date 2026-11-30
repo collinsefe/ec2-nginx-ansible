@@ -1,0 +1,35 @@
+---
+# Jenkins handlers
+
+- name: Restart Jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: restarted
+  when: ansible_os_family == "Debian"
+  ignore_errors: true
+
+- name: Restart Jenkins on macOS
+  ansible.builtin.shell:
+    cmd: "brew services restart jenkins 2>/dev/null || true"
+  when: ansible_os_family == "Darwin"
+  ignore_errors: true
+
+- name: Reload Jenkins configuration
+  ansible.builtin.service:
+    name: jenkins
+    state: reloaded
+  when: ansible_os_family == "Debian"
+  ignore_errors: true
+
+- name: Start Jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: started
+  when: ansible_os_family == "Debian"
+  ignore_errors: true
+
+- name: Start Jenkins on macOS
+  ansible.builtin.shell:
+    cmd: "brew services start jenkins 2>/dev/null || true"
+  when: ansible_os_family == "Darwin"
+  ignore_errors: true

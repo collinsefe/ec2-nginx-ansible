@@ -4,10 +4,15 @@
   connection: local
   gather_facts: true
   vars:
+    # Deployment configuration
     web_port: 8088
     server_hostname: localhost
     site_title: "🚀 Mupando Fantastic Webserver"
     site_description: "Magically Deployed with Ansible Roles"
+
+    # Installation state: 'present' (install) or 'absent' (uninstall)
+    # Override with: ansible-playbook playbook-web.yml -e "nginx_state=absent"
+    nginx_state: present
 
   roles:
     - roles/webserver

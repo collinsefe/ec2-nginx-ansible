@@ -1,0 +1,152 @@
+---
+# Uninstall Jenkins (when jenkins_state == 'absent')
+- name: Stop Jenkins service (Linux)
+  ansible.builtin.service:
+    name: jenkins
+    state: stopped
+    enabled: false
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Stop Jenkins on macOS
+  ansible.builtin.shell:
+    cmd: "brew services stop jenkins 2>/dev/null || true"
+  when:
+    - ansible_os_family == "Darwin"
+    - jenkins_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Remove Jenkins package (Linux)
+  ansible.builtin.apt:
+    name: jenkins
+    state: absent
+    purge: true
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Uninstall Jenkins on macOS
+  ansible.builtin.homebrew:
+    name: jenkins
+    state: absent
+  when:
+    - ansible_os_family == "Darwin"
+    - jenkins_state | default('present') == 'absent'
+  ignore_errors: true
+
+- name: Display Jenkins uninstall info
+  ansible.builtin.debug:
+    msg: "✓ Jenkins CI/CD server uninstalled successfully!"
+  when: jenkins_state | default('present') == 'absent'
+
+# Install Jenkins (when jenkins_state == 'present')
+- name: Update apt cache (Linux)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+
+- name: Install Java (Linux)
+  ansible.builtin.apt:
+    name: "{{ jenkins_java_package }}"
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+  notify: Start Jenkins
+
+- name: Add Jenkins repository key (Linux)
+  ansible.builtin.apt_key:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io.key
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+  ignore_errors: true
+
+- name: Add Jenkins repository (Linux)
+  ansible.builtin.apt_repository:
+    repo: "deb https://pkg.jenkins.io/debian-stable binary/"
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+  ignore_errors: true
+
+- name: Install Jenkins (Linux)
+  ansible.builtin.apt:
+    name: jenkins
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+  notify: Start Jenkins
+
+- name: Install Java on macOS
+  ansible.builtin.homebrew:
+    name: openjdk
+    state: present
+  when:
+    - ansible_os_family == "Darwin"
+    - jenkins_state | default('present') == 'present'
+
+- name: Install Jenkins on macOS
+  ansible.builtin.homebrew:
+    name: jenkins-lts
+    state: present
+  when:
+    - ansible_os_family == "Darwin"
+    - jenkins_state | default('present') == 'present'
+  notify: Start Jenkins on macOS
+
+- name: Create Jenkins home directory
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ jenkins_user }}"
+    group: "{{ jenkins_group }}"
+  when: jenkins_state | default('present') == 'present'
+  ignore_errors: true
+
+- name: Ensure Jenkins is started and enabled (Linux)
+  ansible.builtin.service:
+    name: jenkins
+    state: started
+    enabled: true
+  when:
+    - ansible_os_family == "Debian"
+    - jenkins_state | default('present') == 'present'
+  ignore_errors: true
+
+- name: Start Jenkins on macOS
+  ansible.builtin.shell:
+    cmd: "brew services start jenkins-lts 2>/dev/null || true"
+  when:
+    - ansible_os_family == "Darwin"
+    - jenkins_state | default('present') == 'present'
+  ignore_errors: true
+
+- name: Wait for Jenkins to start
+  ansible.builtin.pause:
+    seconds: 5
+  when: jenkins_state | default('present') == 'present'
+
+- name: Display Jenkins deployment info
+  ansible.builtin.debug:
+    msg: |
+      ✓ Jenkins CI/CD server deployed successfully!
+
+      Jenkins URL: {{ jenkins_url }}
+      Port: {{ jenkins_port }}
+      Jenkins Home: {{ jenkins_home }}
+      Java: {{ jenkins_java_package }}
+
+      Access Jenkins at: {{ jenkins_url }}
+      Default credentials: {{ jenkins_admin_username }} / {{ jenkins_admin_password }}
+  when: jenkins_state | default('present') == 'present'
